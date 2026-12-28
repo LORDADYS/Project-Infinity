@@ -1,10 +1,15 @@
 # Project Infinity — Rice Lab
 
-**Version: 2.2.0**
+**Version: 2.3.0**
 
 A rice-grain physics sandbox with 2D and 3D modes.
 
-## Improvements in 2.2.0
+## Improvements in 2.3.0
+- Replaced approximate ellipse-radius overlap checks with capsule-vs-capsule contacts using closest points between oriented grain centerlines.
+- Six solver passes per fixed step, smaller positional slop, and low-restitution contact impulses to reduce jitter.
+- Floor and side-wall contacts now use orientation-aware capsule extents.
+
+## Previous improvements in 2.2.0
 - 2D grain contacts now use orientation-aware ellipse support radii instead of a circle-only distance threshold.
 - Four positional solver passes per fixed simulation step, with a rebuilt spatial hash each pass.
 - Spatial hash cell size adjusted to cover the largest grain contact distance.
