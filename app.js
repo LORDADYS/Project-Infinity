@@ -8,9 +8,9 @@
     {id:1,text:"Choose one thing to learn this week",done:false,created:Date.now()},
     {id:2,text:"Write down a question worth exploring",done:false,created:Date.now()-1000}
   ];
-  let nextId = Math.max(0,...tasks.map(t=>Number(t.id)||0))+1;
+  let notes = Array.isArray(saved.notes) ? saved.notes : [];\n  let nextNoteId = Math.max(0,...notes.map(n=>Number(n.id)||0))+1;\n  let nextId = Math.max(0,...tasks.map(t=>Number(t.id)||0))+1;
   let taskFilter = "all", categoryFilter = "All", timerTotal = 25*60, timerLeft = timerTotal, timerRunning = false, timerHandle = null, toastHandle = null;
-  const persist = () => localStorage.setItem(STORAGE, JSON.stringify({tasks,theme:document.body.classList.contains("light")?"light":"dark"}));
+  const persist = () => localStorage.setItem(STORAGE, JSON.stringify({tasks,notes,theme:document.body.classList.contains("light")?"light":"dark"}));
   const escapeHTML = value => String(value).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
   const notify = message => { const toast=$("#toast"); toast.textContent=message; toast.classList.add("show"); clearTimeout(toastHandle); toastHandle=setTimeout(()=>toast.classList.remove("show"),2100); };
   const updateStats = () => {
@@ -42,7 +42,7 @@
   const showView = name => {
     $$(".view").forEach(v=>v.classList.toggle("active-view",v.id==="view-"+name));
     $$(".nav-link[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
-    $("#crumb-current").textContent=({home:"Overview",explore:"Explorer",tasks:"My tasks"})[name]||"Overview";
+    $("#crumb-current").textContent=({home:"Overview",explore:"Explorer",tasks:"My tasks",notes:"Notes"})[name]||"Overview";
     $("#sidebar").classList.remove("open"); window.scrollTo({top:0,behavior:"smooth"});
   };
   $$("[data-view]").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));
@@ -56,6 +56,33 @@
   };
   $("#explore-search").addEventListener("input",renderExplorer);
   $("#filter-row").addEventListener("click",e=>{const b=e.target.closest("[data-filter]");if(!b)return;categoryFilter=b.dataset.filter;$$("[data-filter]").forEach(x=>x.classList.toggle("selected",x===b));renderExplorer();});
+  const renderNotes = () => {
+    const query=$("#note-search").value.toLowerCase().trim();
+    const visible=[...notes].filter(n=>(n.title+" "+n.content).toLowerCase().includes(query)).sort((a,b)=>Number(b.pinned)-Number(a.pinned)||b.updated-a.updated);
+    $("#note-count").textContent=notes.length+" "+(notes.length===1?"NOTE":"NOTES");
+    $("#notes-grid").innerHTML=visible.length?visible.map(n=>`<article class="note-card" data-note-id="${n.id}">
+      <div class="note-card-top"><span class="note-date">${new Date(n.updated).toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"})}</span>
+      <div class="note-actions"><button data-note-action="pin" aria-label="${n.pinned?"Unpin":"Pin"} note" title="${n.pinned?"Unpin":"Pin"} note">${n.pinned?"◆":"◇"}</button><button data-note-action="delete" aria-label="Delete note" title="Delete note">×</button></div></div>
+      <h3>${escapeHTML(n.title)}</h3><p>${escapeHTML(n.content).replace(/\\n/g,"<br>")}</p>
+      ${n.pinned?'<span class="note-pinned">PINNED</span>':""}</article>`).join(""):'<div class="empty-state">No notes found. Capture your first idea above.</div>';
+    persist();
+  };
+  $("#note-form").addEventListener("submit",e=>{
+    e.preventDefault();
+    const title=$("#note-title").value.trim(),content=$("#note-content").value.trim();
+    if(!title||!content)return;
+    notes.unshift({id:nextNoteId++,title,content,pinned:false,updated:Date.now()});
+    $("#note-title").value="";$("#note-content").value="";
+    renderNotes();notify("Note saved to your notebook.");
+  });
+  $("#note-search").addEventListener("input",renderNotes);
+  $("#notes-grid").addEventListener("click",e=>{
+    const button=e.target.closest("[data-note-action]");if(!button)return;
+    const card=button.closest("[data-note-id]"),id=Number(card.dataset.noteId);
+    if(button.dataset.noteAction==="pin")notes=notes.map(n=>n.id===id?{...n,pinned:!n.pinned,updated:Date.now()}:n);
+    if(button.dataset.noteAction==="delete")notes=notes.filter(n=>n.id!==id);
+    renderNotes();notify(button.dataset.noteAction==="pin"?"Note updated.":"Note deleted.");
+  });
   const updateClock=()=>{const now=new Date();$("#clock").textContent=now.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",hour12:false});$("#today-date").textContent=now.toLocaleDateString([],{weekday:"long",month:"short",day:"numeric"});};
   const drawTimer=()=>{const mins=Math.floor(timerLeft/60),secs=timerLeft%60;$("#timer-display").textContent=String(mins).padStart(2,"0")+":"+String(secs).padStart(2,"0");const progress=timerTotal?1-timerLeft/timerTotal:0;$("#timer-ring").style.background=`conic-gradient(var(--accent) ${progress*360}deg, var(--panel-2) 0deg)`;$("#timer-start").textContent=timerRunning?"Pause focus":"Start focus";};
   const stopTimer=()=>{timerRunning=false;clearInterval(timerHandle);timerHandle=null;drawTimer();};
@@ -79,5 +106,5 @@
   });
   $("#mobile-menu").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
   const quoteList=window.INFINITY_QUOTES||["Keep moving forward."];const day=Math.floor(Date.now()/86400000);$("#daily-quote").textContent=quoteList[day%quoteList.length];
-  updateClock();setInterval(updateClock,15000);renderTasks();renderExplorer();drawTimer();
+  updateClock();setInterval(updateClock,15000);renderTasks();renderExplorer();renderNotes();drawTimer();
 })();
