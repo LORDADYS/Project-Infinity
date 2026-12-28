@@ -1,14 +1,15 @@
 # Project Infinity — Rice Lab
 
-**Version: 2.1.0**
+**Version: 2.2.0**
 
 A rice-grain physics sandbox with 2D and 3D modes.
 
-## Improvements in 2.1.0
-- Increased the 2D grain limit to 2,000.
-- Rebuilt the 2D spatial hash during each of three position-solver passes.
-- Reduced collision-cell size and softened contact impulses to reduce jitter and overlap.
-- Pointer-created grains now respect the same limit as button-created grains.
+## Improvements in 2.2.0
+- 2D grain contacts now use orientation-aware ellipse support radii instead of a circle-only distance threshold.
+- Four positional solver passes per fixed simulation step, with a rebuilt spatial hash each pass.
+- Spatial hash cell size adjusted to cover the largest grain contact distance.
+- 2D grain artwork is cached as small sprites to reduce repeated gradient and shadow work while rendering dense piles.
+- The grain limit remains 2,000.
 
 ## Features
 - Switch between 2D and 3D.
@@ -16,7 +17,7 @@ A rice-grain physics sandbox with 2D and 3D modes.
 - 3D camera orbit by dragging.
 
 ## Physics notes
-Both modes are real-time approximations. 2D uses fixed-step integration and a spatial hash with iterative positional correction. 3D uses Three.js ellipsoid meshes and simplified collision impulses. These are not full rigid-body granular-material solvers.
+The 2D collision model uses an orientation-aware ellipse support approximation and iterative positional correction. It is more shape-aware than the previous center-distance model, but is not an exact ellipse-vs-ellipse contact solver. The 3D mode remains a lightweight Three.js approximation.
 
 ## Run
 Open index.html in a modern browser or publish with GitHub Pages. 3D loads Three.js from jsDelivr.
