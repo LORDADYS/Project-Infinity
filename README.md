@@ -10,6 +10,7 @@ A rice-grain physics sandbox with 2D and 3D modes.
 - Six solver passes per fixed step; wall and floor contacts account for grain orientation.
 - No artificial ceiling: grains can travel through the full canvas height and the pile can grow upward as grains accumulate.
 
+## Improvements in 2.3.2
 - Replaced the broken initialization path with a clean, syntax-checked app entry point; 2D controls work independently of the Three.js CDN, which is loaded only when 3D is selected.
 
 ## Improvements in 2.3.1
