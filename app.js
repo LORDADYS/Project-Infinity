@@ -8,10 +8,10 @@ new ResizeObserver(()=>{resize2d();resize3d()}).observe(wrap);resize2d();
 function addGrain(){if(grains.length>=MAX)return;const size=rand(7.5,10.5);grains.push({x:rand(width*.22,width*.78),y:-18,vx:rand(-65,65),vy:rand(10,75),a:rand(0,Math.PI*2),w:rand(-3.5,3.5),len:size,wid:size*.34});if(mode==='3d')add3dGrain();countEl.textContent=grains.length;hint.classList.add('hidden')}
 function clear(){grains.length=0;countEl.textContent='0';hint.classList.remove('hidden');clear3d()}
 function walls(p){const r=p.len*.78;if(p.x<r){p.x=r;p.vx=Math.abs(p.vx)*.35;p.w*=.8}if(p.x>width-r){p.x=width-r;p.vx=-Math.abs(p.vx)*.35;p.w*=.8}const floor=height-12;if(p.y+r>floor){p.y=floor-r;if(p.vy>25)p.vy=-p.vy*.19;else p.vy=0;p.vx*=.86;p.w*=.88;if(Math.abs(p.vx)<3)p.vx=0;if(Math.abs(p.w)<.12)p.w=0}}
+function ellipseRadius(p,angle){const c=Math.cos(angle-p.a),s=Math.sin(angle-p.a),a=p.len*.52,b=p.wid;return Math.sqrt(a*a*c*c+b*b*s*s)}
 function step(dt){
 for(const p of grains){p.vy+=G*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=p.w*dt;p.vx*=.9995;p.w*=.999;walls(p)}
-// Rebuild the spatial hash each solver pass so contacts use updated positions.
-const cell=18,iterations=3;
+const cell=24,iterations=4;
 for(let pass=0;pass<iterations;pass++){
 const grid=new Map();
 for(let i=0;i<grains.length;i++){const p=grains[i],gx=Math.floor(p.x/cell),gy=Math.floor(p.y/cell),key=gx+','+gy;if(!grid.has(key))grid.set(key,[]);grid.get(key).push(i)}
@@ -19,16 +19,19 @@ for(let i=0;i<grains.length;i++){
 const a=grains[i],cx=Math.floor(a.x/cell),cy=Math.floor(a.y/cell);
 for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){
 const bucket=grid.get((cx+ox)+','+(cy+oy));if(!bucket)continue;
-for(const j of bucket){if(j<=i)continue;const b=grains[j],dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy),min=(a.len+b.len)*.68;if(dist>=min)continue;
-let nx,ny;if(dist<.0001){const angle=((i*73856093+j*19349663)>>>0)/4294967295*Math.PI*2;nx=Math.cos(angle);ny=Math.sin(angle)}else{nx=dx/dist;ny=dy/dist}
-const overlap=min-Math.max(dist,.0001),correction=overlap*.42;
+for(const j of bucket){if(j<=i)continue;const b=grains[j],dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy);let nx,ny;
+if(dist<.0001){const angle=((i*73856093+j*19349663)>>>0)/4294967295*Math.PI*2;nx=Math.cos(angle);ny=Math.sin(angle)}else{nx=dx/dist;ny=dy/dist}
+const angle=Math.atan2(ny,nx),min=ellipseRadius(a,angle)+ellipseRadius(b,angle+Math.PI),overlap=min-dist;if(overlap<=0)continue;
+const correction=overlap*(pass===iterations-1?.72:.48);
 a.x-=nx*correction*.5;a.y-=ny*correction*.5;b.x+=nx*correction*.5;b.y+=ny*correction*.5;
-if(pass===0){const rvx=b.vx-a.vx,rvy=b.vy-a.vy,along=rvx*nx+rvy*ny;if(along<0){const impulse=-1.12*along*.5;a.vx-=impulse*nx;a.vy-=impulse*ny;b.vx+=impulse*nx;b.vy+=impulse*ny;const tx=-ny,ty=nx,tangent=(rvx*tx+rvy*ty)*.018;a.vx+=tangent*tx;a.vy+=tangent*ty;b.vx-=tangent*tx;b.vy-=tangent*ty}}
+if(pass===0){const rvx=b.vx-a.vx,rvy=b.vy-a.vy,along=rvx*nx+rvy*ny;if(along<0){const impulse=-1.08*along*.5;a.vx-=impulse*nx;a.vy-=impulse*ny;b.vx+=impulse*nx;b.vy+=impulse*ny;const tx=-ny,ty=nx,tangent=(rvx*tx+rvy*ty)*.025;a.vx+=tangent*tx;a.vy+=tangent*ty;b.vx-=tangent*tx;b.vy-=tangent*ty;a.w+=tangent*.012;b.w-=tangent*.012}}
 }}
 for(const p of grains)walls(p);
 }
 }
-function drawGrain(p){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);const l=p.len,w=p.wid;ctx.shadowColor='#0009';ctx.shadowBlur=3;ctx.shadowOffsetY=2;const grad=ctx.createLinearGradient(0,-w,0,w);grad.addColorStop(0,'#fff0c5');grad.addColorStop(.28,'#ead49c');grad.addColorStop(.72,'#c7a66a');grad.addColorStop(1,'#8d6838');ctx.beginPath();ctx.moveTo(-l*.52,0);ctx.quadraticCurveTo(-l*.44,-w*1.2,0,-w);ctx.quadraticCurveTo(l*.46,-w*.85,l*.55,0);ctx.quadraticCurveTo(l*.43,w*.9,0,w);ctx.quadraticCurveTo(-l*.45,w*1.1,-l*.52,0);ctx.closePath();ctx.fillStyle=grad;ctx.fill();ctx.shadowColor='transparent';ctx.beginPath();ctx.moveTo(-l*.34,-w*.28);ctx.quadraticCurveTo(0,-w*.66,l*.35,-w*.24);ctx.strokeStyle='#fff4ce88';ctx.lineWidth=.8;ctx.stroke();ctx.restore()}
+const grainSprites=new Map();
+function grainSprite(len,w){const key=Math.round(len)+':'+Math.round(w*10);if(grainSprites.has(key))return grainSprites.get(key);const scale=3,pad=5,c=document.createElement('canvas');c.width=Math.ceil((len+pad*2)*scale);c.height=Math.ceil((w*2+pad*2)*scale);const g=c.getContext('2d');g.scale(scale,scale);g.translate(c.width/scale/2,c.height/scale/2);const l=len,ww=w;const grad=g.createLinearGradient(0,-ww,0,ww);grad.addColorStop(0,'#fff0c5');grad.addColorStop(.28,'#ead49c');grad.addColorStop(.72,'#c7a66a');grad.addColorStop(1,'#8d6838');g.beginPath();g.moveTo(-l*.52,0);g.quadraticCurveTo(-l*.44,-ww*1.2,0,-ww);g.quadraticCurveTo(l*.46,-ww*.85,l*.55,0);g.quadraticCurveTo(l*.43,ww*.9,0,ww);g.quadraticCurveTo(-l*.45,ww*1.1,-l*.52,0);g.closePath();g.fillStyle=grad;g.shadowColor='#0009';g.shadowBlur=2;g.shadowOffsetY=1;g.fill();g.shadowColor='transparent';g.beginPath();g.moveTo(-l*.34,-ww*.28);g.quadraticCurveTo(0,-ww*.66,l*.35,-ww*.24);g.strokeStyle='#fff4ce88';g.lineWidth=.8;g.stroke();grainSprites.set(key,c);return c}
+function drawGrain(p){const sprite=grainSprite(p.len,p.wid);ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);ctx.drawImage(sprite,-sprite.width/(Math.min(devicePixelRatio||1,2)*2),-sprite.height/(Math.min(devicePixelRatio||1,2)*2),sprite.width/Math.min(devicePixelRatio||1,2),sprite.height/Math.min(devicePixelRatio||1,2));ctx.restore()}
 function render2d(){ctx.clearRect(0,0,width,height);const floor=height-12;ctx.fillStyle='#b58a4d';ctx.fillRect(0,floor,width,2);ctx.fillStyle='#80603a';ctx.fillRect(0,floor+2,width,height-floor-2);for(const p of grains)drawGrain(p)}
 // 3D rigid-grain approximation: ellipsoid meshes with gravity, angular motion and contact impulses.
 let renderer,scene,camera,threeClock,threeGrains=[],floorMesh,wallMeshes=[],drag=null,orbit={x:-.35,y:.28},lastPointer=null;
