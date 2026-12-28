@@ -1,8 +1,11 @@
 # Project Infinity — Rice Lab
 
-**Version: 2.3.0**
+**Version: 2.3.1**
 
 A rice-grain physics sandbox with 2D and 3D modes.
+
+## Improvements in 2.3.1
+- Fixed a malformed wall-collision function that caused a JavaScript syntax error and prevented the simulation from starting.
 
 ## Improvements in 2.3.0
 - Replaced approximate ellipse-radius overlap checks with capsule-vs-capsule contacts using closest points between oriented grain centerlines.
