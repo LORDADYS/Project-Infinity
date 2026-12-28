@@ -63,7 +63,7 @@
     $("#notes-grid").innerHTML=visible.length?visible.map(n=>`<article class="note-card" data-note-id="${n.id}">
       <div class="note-card-top"><span class="note-date">${new Date(n.updated).toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"})}</span>
       <div class="note-actions"><button data-note-action="pin" aria-label="${n.pinned?"Unpin":"Pin"} note" title="${n.pinned?"Unpin":"Pin"} note">${n.pinned?"◆":"◇"}</button><button data-note-action="delete" aria-label="Delete note" title="Delete note">×</button></div></div>
-      <h3>${escapeHTML(n.title)}</h3><p>${escapeHTML(n.content).replace(/\\n/g,"<br>")}</p>
+      <h3>${escapeHTML(n.title)}</h3><p>${escapeHTML(n.content).replace(/\n/g,"<br>")}</p>
       ${n.pinned?'<span class="note-pinned">PINNED</span>':""}</article>`).join(""):'<div class="empty-state">No notes found. Capture your first idea above.</div>';
     persist();
   };
@@ -102,7 +102,7 @@
   document.addEventListener("keydown",e=>{
     if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();openCommands();}
     if(e.key==="Escape")closeCommands();
-    if(!overlay.classList.contains("open")&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&["1","2","3"].includes(e.key))showView(({1:"home",2:"explore",3:"tasks"})[e.key]);
+    if(!overlay.classList.contains("open")&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)&&["1","2","3","4"].includes(e.key))showView(({1:"home",2:"explore",3:"tasks",4:"notes"})[e.key]);
   });
   $("#mobile-menu").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
   const quoteList=window.INFINITY_QUOTES||["Keep moving forward."];const day=Math.floor(Date.now()/86400000);$("#daily-quote").textContent=quoteList[day%quoteList.length];
