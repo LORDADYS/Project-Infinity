@@ -1,10 +1,11 @@
 # Project Infinity — Rice Lab
 
-**Version: 2.4.0**
+**Version: 2.4.1**
 
 A rice-grain physics sandbox with 2D and 3D modes.
 
-## Improvements in 2.4.0
+## Improvements in 2.4.1
+- Changed the button's grain feed from a wide horizontal random spawn to a narrow central feed, allowing a visible mound to build instead of distributing grains evenly across the floor.
 - Rebuilt 2D collision detection around a spatial hash, so each grain checks nearby candidates instead of every other grain.
 - Rice grains use oriented capsule contacts with angular impulses, rotational inertia, restitution, and Coulomb-limited sliding friction.
 - Six solver passes per fixed step; wall and floor contacts account for grain orientation.
