@@ -1,10 +1,15 @@
 # Project Infinity — Rice Lab
 
-**Version: 2.3.2**
+**Version: 2.4.0**
 
 A rice-grain physics sandbox with 2D and 3D modes.
 
-## Improvements in 2.3.2
+## Improvements in 2.4.0
+- Rebuilt 2D collision detection around a spatial hash, so each grain checks nearby candidates instead of every other grain.
+- Rice grains use oriented capsule contacts with angular impulses, rotational inertia, restitution, and Coulomb-limited sliding friction.
+- Six solver passes per fixed step; wall and floor contacts account for grain orientation.
+- No artificial ceiling: grains can travel through the full canvas height and the pile can grow upward as grains accumulate.
+
 - Replaced the broken initialization path with a clean, syntax-checked app entry point; 2D controls work independently of the Three.js CDN, which is loaded only when 3D is selected.
 
 ## Improvements in 2.3.1
@@ -28,7 +33,7 @@ A rice-grain physics sandbox with 2D and 3D modes.
 - 3D camera orbit by dragging.
 
 ## Physics notes
-The 2D collision model uses an orientation-aware ellipse support approximation and iterative positional correction. It is more shape-aware than the previous center-distance model, but is not an exact ellipse-vs-ellipse contact solver. The 3D mode remains a lightweight Three.js approximation.
+The 2D model uses capsule-shaped rigid-body approximations for grains, spatial hashing, iterative contact correction, angular impulses, and friction. It is not a molecular simulation or a deformable-grain solver. The 3D mode remains a lightweight Three.js approximation.
 
 ## Run
 Open index.html in a modern browser or publish with GitHub Pages. 3D loads Three.js from jsDelivr.
