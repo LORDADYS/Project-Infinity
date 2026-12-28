@@ -2,13 +2,32 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
 (()=>{
 const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d'),countEl=document.getElementById('grain-count'),hint=document.getElementById('scene-hint'),wrap=document.querySelector('.canvas-wrap'),view3d=document.getElementById('scene3d'),grains=[];
 let width=0,height=0,dpr=1,last=0,accumulator=0,mode='2d';
-const G=1450,DT=1/120,MAX=650,rand=(a,b)=>a+Math.random()*(b-a);
+const G=1450,DT=1/120,MAX=2000,rand=(a,b)=>a+Math.random()*(b-a);
 function resize2d(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);width=r.width;height=r.height;canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
 new ResizeObserver(()=>{resize2d();resize3d()}).observe(wrap);resize2d();
 function addGrain(){if(grains.length>=MAX)return;const size=rand(7.5,10.5);grains.push({x:rand(width*.22,width*.78),y:-18,vx:rand(-65,65),vy:rand(10,75),a:rand(0,Math.PI*2),w:rand(-3.5,3.5),len:size,wid:size*.34});if(mode==='3d')add3dGrain();countEl.textContent=grains.length;hint.classList.add('hidden')}
 function clear(){grains.length=0;countEl.textContent='0';hint.classList.remove('hidden');clear3d()}
 function walls(p){const r=p.len*.78;if(p.x<r){p.x=r;p.vx=Math.abs(p.vx)*.35;p.w*=.8}if(p.x>width-r){p.x=width-r;p.vx=-Math.abs(p.vx)*.35;p.w*=.8}const floor=height-12;if(p.y+r>floor){p.y=floor-r;if(p.vy>25)p.vy=-p.vy*.19;else p.vy=0;p.vx*=.86;p.w*=.88;if(Math.abs(p.vx)<3)p.vx=0;if(Math.abs(p.w)<.12)p.w=0}}
-function step(dt){for(const p of grains){p.vy+=G*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=p.w*dt;p.vx*=.999;p.w*=.999;walls(p)}const cell=24,grid=new Map();for(let i=0;i<grains.length;i++){const p=grains[i],key=Math.floor(p.x/cell)+','+Math.floor(p.y/cell);if(!grid.has(key))grid.set(key,[]);grid.get(key).push(i)}for(let i=0;i<grains.length;i++){const a=grains[i],cx=Math.floor(a.x/cell),cy=Math.floor(a.y/cell);for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){const bucket=grid.get((cx+ox)+','+(cy+oy));if(!bucket)continue;for(const j of bucket){if(j<=i)continue;const b=grains[j],dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy),min=(a.len+b.len)*.72;if(dist===0||dist>=min)continue;const nx=dx/dist,ny=dy/dist,overlap=min-dist,correction=overlap*.52;a.x-=nx*correction;a.y-=ny*correction;b.x+=nx*correction;b.y+=ny*correction;const rvx=b.vx-a.vx,rvy=b.vy-a.vy,along=rvx*nx+rvy*ny;if(along<0){const impulse=-1.16*along*.5;a.vx-=impulse*nx;a.vy-=impulse*ny;b.vx+=impulse*nx;b.vy+=impulse*ny;const tx=-ny,ty=nx,tangent=(rvx*tx+rvy*ty)*.035;a.vx+=tangent*tx;a.vy+=tangent*ty;b.vx-=tangent*tx;b.vy-=tangent*ty}a.w+=rand(-.015,.015);b.w+=rand(-.015,.015)}}}for(const p of grains)walls(p)}
+function step(dt){
+for(const p of grains){p.vy+=G*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=p.w*dt;p.vx*=.9995;p.w*=.999;walls(p)}
+// Rebuild the spatial hash each solver pass so contacts use updated positions.
+const cell=18,iterations=3;
+for(let pass=0;pass<iterations;pass++){
+const grid=new Map();
+for(let i=0;i<grains.length;i++){const p=grains[i],gx=Math.floor(p.x/cell),gy=Math.floor(p.y/cell),key=gx+','+gy;if(!grid.has(key))grid.set(key,[]);grid.get(key).push(i)}
+for(let i=0;i<grains.length;i++){
+const a=grains[i],cx=Math.floor(a.x/cell),cy=Math.floor(a.y/cell);
+for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){
+const bucket=grid.get((cx+ox)+','+(cy+oy));if(!bucket)continue;
+for(const j of bucket){if(j<=i)continue;const b=grains[j],dx=b.x-a.x,dy=b.y-a.y,dist=Math.hypot(dx,dy),min=(a.len+b.len)*.68;if(dist>=min)continue;
+let nx,ny;if(dist<.0001){const angle=((i*73856093+j*19349663)>>>0)/4294967295*Math.PI*2;nx=Math.cos(angle);ny=Math.sin(angle)}else{nx=dx/dist;ny=dy/dist}
+const overlap=min-Math.max(dist,.0001),correction=overlap*.42;
+a.x-=nx*correction*.5;a.y-=ny*correction*.5;b.x+=nx*correction*.5;b.y+=ny*correction*.5;
+if(pass===0){const rvx=b.vx-a.vx,rvy=b.vy-a.vy,along=rvx*nx+rvy*ny;if(along<0){const impulse=-1.12*along*.5;a.vx-=impulse*nx;a.vy-=impulse*ny;b.vx+=impulse*nx;b.vy+=impulse*ny;const tx=-ny,ty=nx,tangent=(rvx*tx+rvy*ty)*.018;a.vx+=tangent*tx;a.vy+=tangent*ty;b.vx-=tangent*tx;b.vy-=tangent*ty}}
+}}
+for(const p of grains)walls(p);
+}
+}
 function drawGrain(p){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);const l=p.len,w=p.wid;ctx.shadowColor='#0009';ctx.shadowBlur=3;ctx.shadowOffsetY=2;const grad=ctx.createLinearGradient(0,-w,0,w);grad.addColorStop(0,'#fff0c5');grad.addColorStop(.28,'#ead49c');grad.addColorStop(.72,'#c7a66a');grad.addColorStop(1,'#8d6838');ctx.beginPath();ctx.moveTo(-l*.52,0);ctx.quadraticCurveTo(-l*.44,-w*1.2,0,-w);ctx.quadraticCurveTo(l*.46,-w*.85,l*.55,0);ctx.quadraticCurveTo(l*.43,w*.9,0,w);ctx.quadraticCurveTo(-l*.45,w*1.1,-l*.52,0);ctx.closePath();ctx.fillStyle=grad;ctx.fill();ctx.shadowColor='transparent';ctx.beginPath();ctx.moveTo(-l*.34,-w*.28);ctx.quadraticCurveTo(0,-w*.66,l*.35,-w*.24);ctx.strokeStyle='#fff4ce88';ctx.lineWidth=.8;ctx.stroke();ctx.restore()}
 function render2d(){ctx.clearRect(0,0,width,height);const floor=height-12;ctx.fillStyle='#b58a4d';ctx.fillRect(0,floor,width,2);ctx.fillStyle='#80603a';ctx.fillRect(0,floor+2,width,height-floor-2);for(const p of grains)drawGrain(p)}
 // 3D rigid-grain approximation: ellipsoid meshes with gravity, angular motion and contact impulses.
@@ -25,6 +44,6 @@ function render3d(){if(!renderer||mode!=='3d')return;renderer.render(scene,camer
 function frame(now){if(!last)last=now;const elapsed=Math.min((now-last)/1000,.05);last=now;if(mode==='2d'){accumulator+=elapsed;let loops=0;while(accumulator>=DT&&loops<8){step(DT);accumulator-=DT;loops++}render2d()}else if(renderer){const dt=Math.min(threeClock.getDelta(),.033);step3d(dt);render3d()}requestAnimationFrame(frame)}
 function setMode(next){if(next===mode)return;mode=next;document.getElementById('mode-2d').classList.toggle('active',mode==='2d');document.getElementById('mode-3d').classList.toggle('active',mode==='3d');document.getElementById('mode-2d').setAttribute('aria-pressed',mode==='2d');document.getElementById('mode-3d').setAttribute('aria-pressed',mode==='3d');canvas.style.display=mode==='2d'?'block':'none';view3d.hidden=mode!=='3d';hint.hidden=mode==='3d';if(mode==='3d'){init3d();if(!threeGrains.length&&grains.length){for(let i=0;i<grains.length;i++)add3dGrain()}resize3d()}else{hint.hidden=false;hint.classList.toggle('hidden',grains.length>0)}}
 document.getElementById('throw-grain').addEventListener('click',addGrain);document.getElementById('clear-scene').addEventListener('click',clear);document.getElementById('mode-2d').addEventListener('click',()=>setMode('2d'));document.getElementById('mode-3d').addEventListener('click',()=>setMode('3d'));
-canvas.addEventListener('pointerdown',e=>{const r=canvas.getBoundingClientRect();grains.push({x:e.clientX-r.left,y:e.clientY-r.top,vx:rand(-20,20),vy:rand(0,30),a:rand(0,6.28),w:rand(-2,2),len:rand(7.5,10.5),wid:3});if(mode==='3d')add3dGrain();countEl.textContent=grains.length;hint.classList.add('hidden')});
+canvas.addEventListener('pointerdown',e=>{if(grains.length>=MAX)return;const r=canvas.getBoundingClientRect();grains.push({x:e.clientX-r.left,y:e.clientY-r.top,vx:rand(-20,20),vy:rand(0,30),a:rand(0,6.28),w:rand(-2,2),len:rand(7.5,10.5),wid:3});countEl.textContent=grains.length;hint.classList.add('hidden')});
 requestAnimationFrame(frame);
 })();
