@@ -5,7 +5,8 @@ const MAX=2000,DT=1/120,G=1250,rand=(a,b)=>a+Math.random()*(b-a);
 function resize(){const r=wrap.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(renderer){renderer.setSize(view3d.clientWidth,view3d.clientHeight,false);camera.aspect=view3d.clientWidth/Math.max(1,view3d.clientHeight);camera.updateProjectionMatrix()}}
 new ResizeObserver(resize).observe(wrap);resize();
 function updateCount(){count.textContent=String(grains.length);hint.classList.toggle('hidden',grains.length>0)}
-function addGrain(){if(grains.length>=MAX)return;const len=rand(8,11);grains.push({x:W*.5+rand(-W*.035,W*.035),y:8,vx:rand(-24,24),vy:rand(0,24),a:rand(0,Math.PI*2),w:rand(-2.4,2.4),len,wid:len*.3});if(mode==='3d')addMesh();updateCount()}
+function spawnHeight(){if(!grains.length)return 8;let top=Infinity;for(const p of grains){const e=grainShape(p);top=Math.min(top,p.y-e.ey)}return Math.min(8,top-34)}
+function addGrain(){if(grains.length>=MAX)return;const len=rand(8,11);grains.push({x:W*.5+rand(-W*.035,W*.035),y:spawnHeight(),vx:rand(-24,24),vy:rand(0,24),a:rand(0,Math.PI*2),w:rand(-2.4,2.4),len,wid:len*.3});if(mode==='3d')addMesh();updateCount()}
 function clearScene(){grains.length=0;meshes.forEach(m=>{scene?.remove(m);m.geometry.dispose();m.material.dispose()});meshes=[];updateCount()}
 function grainShape(p){
  const radius=p.wid*.72,half=Math.max(0,p.len*.5-radius),c=Math.cos(p.a),sn=Math.sin(p.a);
@@ -93,12 +94,23 @@ function solve(dt){
   }
  }
 }
-function draw(){ctx.clearRect(0,0,W,H);ctx.fillStyle='#b58a4d';ctx.fillRect(0,H-12,W,2);ctx.fillStyle='#80603a';ctx.fillRect(0,H-10,W,10);for(const p of grains){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);const g=ctx.createLinearGradient(0,-p.wid,0,p.wid);g.addColorStop(0,'#fff0c5');g.addColorStop(.45,'#ead49c');g.addColorStop(1,'#a77e45');ctx.beginPath();ctx.ellipse(0,0,p.len*.5,p.wid,0,0,Math.PI*2);ctx.fillStyle=g;ctx.shadowColor='#0008';ctx.shadowBlur=2;ctx.fill();ctx.restore()}}
+function draw(){
+ ctx.clearRect(0,0,W,H);
+ const floor=H-12;
+ let top=floor;
+ for(const p of grains){const sh=grainShape(p);top=Math.min(top,p.y-sh.ey)}
+ const scale=Math.min(1,(H-34)/Math.max(H-34,floor-top+24));
+ ctx.save();
+ ctx.translate(W*.5,floor);ctx.scale(scale,scale);ctx.translate(-W*.5,-floor);
+ ctx.fillStyle='#b58a4d';ctx.fillRect(0,H-12,W,2);ctx.fillStyle='#80603a';ctx.fillRect(0,H-10,W,10);
+ for(const p of grains){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.a);const g=ctx.createLinearGradient(0,-p.wid,0,p.wid);g.addColorStop(0,'#fff0c5');g.addColorStop(.45,'#ead49c');g.addColorStop(1,'#a77e45');ctx.beginPath();ctx.ellipse(0,0,p.len*.5,p.wid,0,0,Math.PI*2);ctx.fillStyle=g;ctx.shadowColor='#0008';ctx.shadowBlur=2;ctx.fill();ctx.restore()}
+ ctx.restore();
+}
 async function init3d(){if(renderer)return;THREE=await import('https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js');renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));view3d.appendChild(renderer.domElement);scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(42,1,.1,100);camera.position.set(0,5,10);camera.lookAt(0,-1,0);scene.add(new THREE.HemisphereLight(0xffe6bd,0x4b3822,2));const light=new THREE.DirectionalLight(0xffe2b4,3);light.position.set(-4,8,5);scene.add(light);const floor=new THREE.Mesh(new THREE.BoxGeometry(11,.3,7),new THREE.MeshStandardMaterial({color:0x4c3922}));floor.position.y=-2.6;scene.add(floor);renderer.setSize(view3d.clientWidth,view3d.clientHeight,false);camera.aspect=view3d.clientWidth/Math.max(1,view3d.clientHeight);camera.updateProjectionMatrix()}
 function addMesh(){if(!THREE||!scene)return;const m=new THREE.Mesh(new THREE.SphereGeometry(1,12,10),new THREE.MeshStandardMaterial({color:0xe2c17e,roughness:.7}));m.scale.set(.35,.1,.12);m.position.set(rand(-2,2),2,rand(-1,1));scene.add(m);meshes.push(m)}
 async function setMode(next){if(next===mode)return;if(next==='3d'){try{await init3d();mode='3d';view3d.hidden=false;canvas.style.display='none';for(let i=meshes.length;i<grains.length;i++)addMesh()}catch(e){console.error('3D initialization failed',e);mode='2d';view3d.hidden=true;canvas.style.display='block';return}}else{mode='2d';view3d.hidden=true;canvas.style.display='block'}$('mode-2d').classList.toggle('active',mode==='2d');$('mode-3d').classList.toggle('active',mode==='3d');$('mode-2d').setAttribute('aria-pressed',String(mode==='2d'));$('mode-3d').setAttribute('aria-pressed',String(mode==='3d'))}
 function frame(t){if(!last)last=t;const elapsed=Math.min((t-last)/1000,.05);last=t;if(mode==='2d'){acc+=elapsed;let n=0;while(acc>=DT&&n<8){solve(DT);acc-=DT;n++}draw()}else if(renderer&&THREE){for(const m of meshes){m.position.y-=9.8/60/60;if(m.position.y< -2.35){m.position.y=-2.35;m.position.x*=.998}}renderer.render(scene,camera)}requestAnimationFrame(frame)}
 $('throw-grain').addEventListener('click',addGrain);$('clear-scene').addEventListener('click',clearScene);$('mode-2d').addEventListener('click',()=>setMode('2d'));$('mode-3d').addEventListener('click',()=>setMode('3d'));
-canvas.addEventListener('pointerdown',e=>{if(grains.length>=MAX)return;const r=canvas.getBoundingClientRect(),len=rand(8,11);grains.push({x:e.clientX-r.left,y:e.clientY-r.top,vx:rand(-20,20),vy:rand(0,25),a:rand(0,6.28),w:rand(-2,2),len,wid:len*.3});updateCount()});
+canvas.addEventListener('pointerdown',e=>{if(grains.length>=MAX)return;const r=canvas.getBoundingClientRect(),floor=H-12;let top=floor;for(const p of grains){const sh=grainShape(p);top=Math.min(top,p.y-sh.ey)}const scale=Math.min(1,(H-34)/Math.max(H-34,floor-top+24));const x=(e.clientX-r.left-W*.5)/scale+W*.5,y=(e.clientY-r.top-floor)/scale+floor,len=rand(8,11);grains.push({x,y,vx:rand(-20,20),vy:rand(0,25),a:rand(0,6.28),w:rand(-2,2),len,wid:len*.3});updateCount()});
 updateCount();requestAnimationFrame(frame);
 })();
