@@ -23,6 +23,7 @@
         <button class="nav-link active" data-view="home"><span>◫</span> Overview <kbd>1</kbd></button>
         <button class="nav-link" data-view="explore"><span>⌕</span> Explorer <kbd>2</kbd></button>
         <button class="nav-link" data-view="tasks"><span>☷</span> My tasks <kbd>3</kbd></button>
+        <button class="nav-link" data-view="notes"><span>▤</span> Notes <kbd>4</kbd></button>
       </nav>
       <div class="sidebar-bottom">
         <div class="side-label">YOUR SPACE</div>
@@ -65,6 +66,16 @@
         <form id="task-form" class="task-create"><input id="task-input" maxlength="90" placeholder="What would you like to move forward?" aria-label="Task description" required><button class="primary-button" type="submit">Add task <span>＋</span></button></form>
         <div class="board-toolbar"><div class="board-tabs"><button class="board-tab active" data-task-filter="all">All tasks</button><button class="board-tab" data-task-filter="open">In progress</button><button class="board-tab" data-task-filter="done">Completed</button></div><span id="board-summary">0 tasks</span></div>
         <div id="full-task-list" class="full-task-list"></div>
+      </section>
+      <section class="view" id="view-notes">
+        <div class="page-heading"><div class="eyebrow">CAPTURE THE IMPORTANT THINGS</div><h1>Your <span class="gradient-text">notebook.</span></h1><p>Collect ideas, reminders, and useful thoughts in one calm place.</p></div>
+        <form id="note-form" class="note-create">
+          <input id="note-title" maxlength="80" placeholder="Note title" aria-label="Note title" required>
+          <textarea id="note-content" maxlength="2000" placeholder="Write down an idea…" aria-label="Note content" required></textarea>
+          <button class="primary-button" type="submit">Save note <span>＋</span></button>
+        </form>
+        <div class="notes-toolbar"><label class="explorer-search">⌕ <input id="note-search" placeholder="Search your notes…" aria-label="Search notes"></label><span id="note-count">0 NOTES</span></div>
+        <div id="notes-grid" class="notes-grid"></div>
       </section>
       <footer class="footer"><span>PROJECT INFINITY <b>·</b> BUILT FOR THE NEXT IDEA</span><span>YOUR SPACE. YOUR PACE. <b>∞</b></span></footer>
     </main>
