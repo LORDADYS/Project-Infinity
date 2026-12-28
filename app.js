@@ -5,7 +5,7 @@ const MAX=2000,DT=1/120,G=1250,rand=(a,b)=>a+Math.random()*(b-a);
 function resize(){const r=wrap.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(renderer){renderer.setSize(view3d.clientWidth,view3d.clientHeight,false);camera.aspect=view3d.clientWidth/Math.max(1,view3d.clientHeight);camera.updateProjectionMatrix()}}
 new ResizeObserver(resize).observe(wrap);resize();
 function updateCount(){count.textContent=String(grains.length);hint.classList.toggle('hidden',grains.length>0)}
-function addGrain(){if(grains.length>=MAX)return;const len=rand(8,11);grains.push({x:rand(W*.2,W*.8),y:8,vx:rand(-35,35),vy:rand(0,35),a:rand(0,Math.PI*2),w:rand(-2,2),len,wid:len*.3});if(mode==='3d')addMesh();updateCount()}
+function addGrain(){if(grains.length>=MAX)return;const len=rand(8,11);grains.push({x:W*.5+rand(-W*.035,W*.035),y:8,vx:rand(-24,24),vy:rand(0,24),a:rand(0,Math.PI*2),w:rand(-2.4,2.4),len,wid:len*.3});if(mode==='3d')addMesh();updateCount()}
 function clearScene(){grains.length=0;meshes.forEach(m=>{scene?.remove(m);m.geometry.dispose();m.material.dispose()});meshes=[];updateCount()}
 function grainShape(p){
  const radius=p.wid*.72,half=Math.max(0,p.len*.5-radius),c=Math.cos(p.a),sn=Math.sin(p.a);
