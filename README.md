@@ -1,21 +1,21 @@
-# Project Infinity
+# Project Infinity — Rice Lab
 
-A polished, responsive personal command center made with vanilla HTML, CSS, and JavaScript.
+A minimal rice-grain physics sandbox.
 
-## What is inside
-- **Overview:** live local clock, daily progress, quick actions, and a focus timer.
-- **Explorer:** searchable, filterable collection of ideas and learning prompts.
-- **Tasks:** create, complete, and remove tasks; changes persist in local storage.\n- **Notebook:** create, search, pin, and delete notes with local browser storage.
-- **Focus mode:** a configurable 25-minute focus session with pause and reset.
-- **Personalization:** light/dark theme, responsive layout, and keyboard command palette.
+## What it does
+- Throw one rice grain into the scene.
+- Watch grains fall, rotate, collide, and settle into a pile.
+- Clear the scene and start again.
+
+## Physics model
+A lightweight 2D rigid-body approximation implemented with Canvas:
+- gravity and fixed-step integration;
+- grain-shaped rendering and individual rotation;
+- local spatial-grid collision checks;
+- approximate grain-to-grain and grain-to-floor contact;
+- restitution and friction-like damping.
+
+This is an interactive approximation, not a full granular-material solver. The model is intentionally dependency-free and runs in a modern browser.
 
 ## Run
-Open `index.html` in a modern browser. No package manager, build step, backend, or external dependency is required.
-
-## Files
-- `index.html` — semantic application structure
-- `styles.css` — responsive design system
-- `data.js` — starter explorer content
-- `app.js` — application state and interactions\n\n## Privacy\nTasks, notes, and appearance preferences are stored in your browser using local storage. They are not synced to a server.
-
-Everything is stored locally in the browser.
+Open index.html in a browser or publish the repository with GitHub Pages.
