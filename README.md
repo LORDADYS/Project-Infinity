@@ -1,8 +1,11 @@
 # Project Infinity — Rice Lab
 
-**Version: 2.3.1**
+**Version: 2.3.2**
 
 A rice-grain physics sandbox with 2D and 3D modes.
+
+## Improvements in 2.3.2
+- Replaced the broken initialization path with a clean, syntax-checked app entry point; 2D controls work independently of the Three.js CDN, which is loaded only when 3D is selected.
 
 ## Improvements in 2.3.1
 - Fixed a malformed wall-collision function that caused a JavaScript syntax error and prevented the simulation from starting.
