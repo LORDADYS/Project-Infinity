@@ -1,21 +1,23 @@
 # Project Infinity — Rice Lab
 
-A minimal rice-grain physics sandbox.
+**Version: 2.0.0**
 
-## What it does
-- Throw one rice grain into the scene.
-- Watch grains fall, rotate, collide, and settle into a pile.
+A minimal rice-grain physics sandbox with 2D and 3D modes.
+
+## Features
+- Switch between 2D and 3D simulation.
+- Throw individual rice grains into the scene.
+- Watch grains fall, rotate, collide and settle.
 - Clear the scene and start again.
+- Drag inside the 3D viewport to orbit the camera.
 
-## Physics model
-A lightweight 2D rigid-body approximation implemented with Canvas:
-- gravity and fixed-step integration;
-- grain-shaped rendering and individual rotation;
-- local spatial-grid collision checks;
-- approximate grain-to-grain and grain-to-floor contact;
-- restitution and friction-like damping.
+## Physics
+2D uses a fixed-step Canvas approximation with gravity, rotation, spatial-grid collision checks, restitution and damping.
 
-This is an interactive approximation, not a full granular-material solver. The model is intentionally dependency-free and runs in a modern browser.
+3D uses Three.js ellipsoid meshes with volume appearance, gravity, angular motion, floor and boundary contacts, and approximate pairwise collision impulses. The 3D solver is a lightweight approximation rather than a full industrial granular-material solver.
+
+## Version
+The current site version is **2.0.0**.
 
 ## Run
-Open index.html in a browser or publish the repository with GitHub Pages.
+Open index.html in a modern browser or publish with GitHub Pages. The 3D mode loads Three.js from jsDelivr.
