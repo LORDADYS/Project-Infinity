@@ -20,8 +20,8 @@ const a=grains[i],ca=grainCapsule(a),cx=Math.floor(a.x/cell),cy=Math.floor(a.y/c
 for(let ox=-1;ox<=1;ox++)for(let oy=-1;oy<=1;oy++){
 const bucket=grid.get((cx+ox)+','+(cy+oy));if(!bucket)continue;
 for(const j of bucket){if(j<=i)continue;const b=grains[j],cb=grainCapsule(b),closest=closestSegments(ca,cb),dist=Math.hypot(closest.dx,closest.dy),overlap=ca.r+cb.r-dist;if(overlap<=.015)continue;
-let nx,ny;if(dist<1e-7){const angle=((i*73856093+j*19349663)>>>0)/4294967295*Math.PI*2;nx=Math.cos(angle);ny=Math.sin(angle)}else{nx=closest.dx/dist;ny=closest.dy/dist}
-const correction=(overlap-.015)*.68;a.x+=nx*correction*.5;a.y+=ny*correction*.5;b.x-=nx*correction*.5;b.y-=ny*correction*.5;
+let nx,ny;if(dist<1e-7){const angle=((i*73856093+j*19349663)>>>0)/4294967295*Math.PI*2;nx=Math.cos(angle);ny=Math.sin(angle)}else{nx=-closest.dx/dist;ny=-closest.dy/dist}
+const correction=(overlap-.015)*.68;a.x-=nx*correction*.5;a.y-=ny*correction*.5;b.x+=nx*correction*.5;b.y+=ny*correction*.5;
 if(pass===0){const rvx=b.vx-a.vx,rvy=b.vy-a.vy,along=rvx*nx+rvy*ny;if(along<0){const impulse=-(1.035)*along*.5;a.vx-=impulse*nx;a.vy-=impulse*ny;b.vx+=impulse*nx;b.vy+=impulse*ny;const tx=-ny,ty=nx,vt=rvx*tx+rvy*ty,jt=Math.max(-Math.abs(impulse)*.16,Math.min(Math.abs(impulse)*.16,-vt*.035));a.vx-=jt*tx;a.vy-=jt*ty;b.vx+=jt*tx;b.vy+=jt*ty;a.w*=.997;b.w*=.997}}
 }}
 for(const p of grains)walls(p);
